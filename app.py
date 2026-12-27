@@ -7,8 +7,9 @@ from typing import Any
 
 import chromadb
 import fitz
-import requests
 import streamlit as st
+from dotenv import load_dotenv
+from google import genai
 from chromadb.utils.embedding_functions import SentenceTransformerEmbeddingFunction
 
 
@@ -19,6 +20,7 @@ COLLECTION_NAME = "telecom_catalogs"
 OPERATORS = ["Inwi", "Maroc Telecom", "Orange Maroc"]
 CHUNK_SIZE = 1100
 CHUNK_OVERLAP = 180
+load_dotenv(ROOT / ".env")
 
 st.set_page_config(page_title="Telecom AI Advisor", page_icon="📶", layout="wide")
 
@@ -114,9 +116,11 @@ def retrieve(question: str, n_results: int = 8) -> list[dict[str, Any]]:
     return matches
 
 
-def ask_ollama(question: str, evidence: list[dict[str, Any]]) -> str:
-    base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/")
-    model = os.getenv("OLLAMA_MODEL", "qwen2.5:7b")
+def ask_gemini(question: str, evidence: list[dict[str, Any]]) -> str:
+    api_key = os.getenv("GEMINI_API_KEY")
+    if not api_key or api_key == "colle_ta_cle_ici":
+        raise RuntimeError("Clé API absente : renseigne GEMINI_API_KEY dans le fichier .env à la racine du projet.")
+    model = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
     context = "\n\n".join(
         f"[Source: {item['metadata']['operator']} | {item['metadata']['source']} | page {item['metadata']['page']}]\n{item['text']}"
         for item in evidence
@@ -132,13 +136,9 @@ QUESTION:
 CONTEXTE DES CATALOGUES:
 {context}
 """
-    response = requests.post(
-        f"{base_url}/api/generate",
-        json={"model": model, "prompt": prompt, "stream": False},
-        timeout=180,
-    )
-    response.raise_for_status()
-    return response.json()["response"].strip()
+    client = genai.Client(api_key=api_key)
+    response = client.interactions.create(model=model, input=prompt, store=False)
+    return (response.output_text or "Aucune réponse texte n'a été retournée par Gemini.").strip()
 
 
 st.title("📶 Telecom AI Advisor")
@@ -205,7 +205,7 @@ if st.button("Comparer et recommander", type="primary"):
                 if not evidence:
                     st.warning("Aucun catalogue n'est indexé. Ajoute les PDF dans la barre latérale.")
                 else:
-                    answer = ask_ollama(query, evidence)
+                    answer = ask_gemini(query, evidence)
                     st.markdown("### Recommandation")
                     st.write(answer)
                     st.markdown("### Extraits consultés")
@@ -214,9 +214,6 @@ if st.button("Comparer et recommander", type="primary"):
                         with st.expander(f"{meta['operator']} · {meta['source']} · page {meta['page']}"):
                             st.caption(f"Type détecté : {meta['service_type']}")
                             st.write(item["text"])
-        except requests.RequestException as exc:
-            st.error("Impossible de joindre Ollama. Vérifie qu'il est lancé et que le modèle configuré est installé.")
-            st.code(str(exc))
         except Exception as exc:
             st.error(f"Une erreur est survenue : {exc}")
 

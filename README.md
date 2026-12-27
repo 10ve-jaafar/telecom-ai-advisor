@@ -7,15 +7,14 @@ Assistant RAG en français pour chercher et comparer les offres télécoms d'Inw
 - Import des catalogues PDF par opérateur
 - Extraction de texte et découpage en segments avec source, opérateur et page
 - Embeddings multilingues Hugging Face et stockage local ChromaDB
-- Recherche en langage naturel et réponse générée par Ollama
+- Recherche en langage naturel et réponse générée par Gemini via Google Gen AI
 - Affichage des extraits utilisés pour justifier les recommandations
 - Champ de budget mensuel pour orienter la recherche
 
 ## Prérequis
 
 - Python 3.10 ou plus récent
-- Ollama installé et démarré
-- Un modèle Ollama installé, par défaut `qwen2.5:7b`
+- Une clé API Gemini créée dans Google AI Studio
 - Les catalogues PDF des trois opérateurs
 
 ## Installation
@@ -30,13 +29,13 @@ Activation sous Windows PowerShell :
 .venv\Scripts\Activate.ps1
 ```
 
-Installer les dépendances et lancer Ollama avec le modèle par défaut :
+Installer les dépendances :
 
 ```bash
 pip install -r requirements.txt
-ollama pull qwen2.5:7b
-ollama serve
 ```
+
+Copie `.env.example` vers `.env`, puis remplace `colle_ta_cle_ici` par ta clé API Gemini. Tu peux créer ou récupérer cette clé dans [Google AI Studio](https://aistudio.google.com/app/apikey). Ne partage pas cette clé et ne l'ajoute jamais à GitHub.
 
 Dans un autre terminal, depuis ce dossier :
 
@@ -48,7 +47,7 @@ Ouvre ensuite l'adresse locale affichée par Streamlit. Charge les PDF dans la b
 
 ## Configuration
 
-Les variables peuvent être définies dans l'environnement ou dans un fichier `.env` (ce fichier est ignoré par Git). Voir `.env.example` pour les valeurs par défaut. Ollama doit être accessible à `http://localhost:11434` sauf configuration différente.
+Les variables peuvent être définies dans l'environnement ou dans le fichier `.env` (ce fichier est ignoré par Git). Voir `.env.example` pour le nom du modèle. L'application utilise l'Interactions API du Google Gen AI SDK pour envoyer la question et les extraits pertinents à Gemini. Les embeddings Hugging Face et ChromaDB restent exécutés localement.
 
 ## Questions de démonstration
 
